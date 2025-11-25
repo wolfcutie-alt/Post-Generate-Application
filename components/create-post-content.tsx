@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
@@ -8,6 +8,9 @@ import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { Sparkles, Upload, Calendar, Send, Facebook } from "lucide-react"
+import { supabase } from "@/lib/supabase"
+import { toast } from "sonner"
+import { useRouter } from "next/navigation"
 
 const toneOptions = [
   { id: "clarity", label: "Improve clarity" },
@@ -23,20 +26,158 @@ export function CreatePostContent() {
   const [enhancedText, setEnhancedText] = useState("")
   const [selectedTone, setSelectedTone] = useState<string | null>(null)
   const [isEnhancing, setIsEnhancing] = useState(false)
+  const [pages, setPages] = useState<Array<{ id: string; name: string; image?: string; followers?: string }>>([])
+  const [selectedPageId, setSelectedPageId] = useState("")
+  const [isLoadingPages, setIsLoadingPages] = useState(true)
+  const [isPublishing, setIsPublishing] = useState(false)
+  const router = useRouter()
 
-  const handleEnhance = () => {
+  useEffect(() => {
+    let isMounted = true
+
+    const loadPages = async () => {
+      setIsLoadingPages(true)
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession()
+
+        if (!session) {
+          if (!isMounted) return
+          setPages([])
+          setSelectedPageId("")
+          return
+        }
+
+        const response = await fetch("/api/facebook/pages", {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        })
+
+        const data = await response.json()
+
+        if (!response.ok) {
+          throw new Error(data.error || "Failed to fetch Facebook pages")
+        }
+
+        if (!isMounted) return
+
+        const fetchedPages = data.pages || []
+        setPages(fetchedPages)
+        setSelectedPageId((prev) => prev || (fetchedPages[0]?.id ?? ""))
+      } catch (error: any) {
+        console.error("Error loading Facebook pages:", error)
+        if (isMounted) {
+          setPages([])
+          setSelectedPageId("")
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoadingPages(false)
+        }
+      }
+    }
+
+    loadPages()
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
+  const handleEnhance = async () => {
+    if (!originalText.trim()) {
+      toast.error("Write something first so AI can enhance it.")
+      return
+    }
+
     setIsEnhancing(true)
-    // Simulate AI enhancement
-    setTimeout(() => {
-      setEnhancedText(
-        `🚀 Exciting news! We're thrilled to announce our latest product update that's going to revolutionize the way you work.\n\nThis enhancement brings powerful new features that will help you achieve more in less time. Don't miss out on this game-changing update!\n\n#ProductLaunch #Innovation #TechNews`,
-      )
+    try {
+      const response = await fetch("/api/posts/enhance", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          text: originalText,
+          tone: selectedTone,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to enhance post")
+      }
+
+      setEnhancedText(data.enhancedText)
+      toast.success("AI enhanced your post copy.")
+    } catch (error: any) {
+      console.error("Enhancement request failed:", error)
+      toast.error(error.message || "Unable to enhance post right now.")
+    } finally {
       setIsEnhancing(false)
-    }, 1500)
+    }
+  }
+
+  const handlePublish = async () => {
+    const message = (enhancedText || originalText).trim()
+
+    if (!message) {
+      toast.error("Write or enhance a post before publishing.")
+      return
+    }
+
+    if (!selectedPageId) {
+      toast.error("Select a Facebook page.")
+      return
+    }
+
+    setIsPublishing(true)
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession()
+
+      if (!session) {
+        toast.error("Please log in to publish.")
+        router.push("/login")
+        return
+      }
+
+      const response = await fetch("/api/facebook/post", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          pageId: selectedPageId,
+          message,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to publish")
+      }
+
+      toast.success(`Published to ${data.pageName || "Facebook"}`)
+    } catch (error: any) {
+      console.error("Publish error:", error)
+      toast.error(error.message || "Failed to publish to Facebook.")
+    } finally {
+      setIsPublishing(false)
+    }
   }
 
   const charCount = originalText.length
   const maxChars = 500
+  const previewPage = pages.find((page) => page.id === selectedPageId)
+  const previewContent = enhancedText || originalText || "Your post content will appear here..."
+  const canPublish = Boolean(selectedPageId && (enhancedText || originalText))
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -66,6 +207,7 @@ export function CreatePostContent() {
                   value={originalText}
                   onChange={(e) => setOriginalText(e.target.value)}
                   className="min-h-[200px] resize-none"
+                  maxLength={maxChars}
                 />
               </div>
 
@@ -123,7 +265,7 @@ export function CreatePostContent() {
                     <TabsTrigger value="enhanced">AI Enhanced</TabsTrigger>
                   </TabsList>
                   <TabsContent value="original" className="mt-4">
-                    <div className="rounded-lg bg-muted p-4 text-sm">{originalText}</div>
+                    <div className="rounded-lg bg-muted p-4 text-sm whitespace-pre-wrap">{originalText}</div>
                   </TabsContent>
                   <TabsContent value="enhanced" className="mt-4">
                     <div className="rounded-lg bg-muted p-4 text-sm whitespace-pre-wrap">{enhancedText}</div>
@@ -143,17 +285,19 @@ export function CreatePostContent() {
             <CardContent>
               <div className="border border-border rounded-lg p-4 space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
-                    <Facebook className="w-5 h-5 text-primary-foreground" />
-                  </div>
+                  {previewPage?.image ? (
+                    <img src={previewPage.image} alt={previewPage.name} className="w-10 h-10 rounded-full object-cover" />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
+                      <Facebook className="w-5 h-5 text-primary-foreground" />
+                    </div>
+                  )}
                   <div>
-                    <p className="font-semibold text-sm">Your Page</p>
+                    <p className="font-semibold text-sm">{previewPage?.name || "Your Page"}</p>
                     <p className="text-xs text-muted-foreground">Just now</p>
                   </div>
                 </div>
-                <p className="text-sm whitespace-pre-wrap">
-                  {enhancedText || originalText || "Your post content will appear here..."}
-                </p>
+                <p className="text-sm whitespace-pre-wrap">{previewContent}</p>
               </div>
             </CardContent>
           </Card>
@@ -161,15 +305,53 @@ export function CreatePostContent() {
           <Card>
             <CardHeader>
               <CardTitle>Publish Options</CardTitle>
+              <CardDescription>Select a page and send your post to Facebook</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3">
-              <Button className="w-full" size="lg">
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="page-select">Facebook Page</Label>
+                {isLoadingPages ? (
+                  <div className="text-sm text-muted-foreground">Loading connected pages...</div>
+                ) : pages.length > 0 ? (
+                  <select
+                    id="page-select"
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    value={selectedPageId}
+                    onChange={(event) => setSelectedPageId(event.target.value)}
+                  >
+                    {pages.map((page) => (
+                      <option key={page.id} value={page.id}>
+                        {page.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="rounded-md border border-dashed border-border p-3 text-sm text-muted-foreground">
+                    No Facebook pages connected yet.{" "}
+                    <button
+                      type="button"
+                      className="text-primary font-medium hover:underline"
+                      onClick={() => router.push("/dashboard/connect")}
+                    >
+                      Connect a page
+                    </button>{" "}
+                    to publish.
+                  </div>
+                )}
+              </div>
+
+              <Button
+                onClick={handlePublish}
+                className="w-full"
+                size="lg"
+                disabled={!canPublish || isPublishing || pages.length === 0 || isLoadingPages}
+              >
                 <Send className="w-4 h-4 mr-2" />
-                Publish to Facebook
+                {isPublishing ? "Publishing..." : "Publish to Facebook"}
               </Button>
-              <Button variant="outline" className="w-full bg-transparent" size="lg">
+              <Button variant="outline" className="w-full bg-transparent" size="lg" disabled>
                 <Calendar className="w-4 h-4 mr-2" />
-                Schedule for Later
+                Schedule for Later (coming soon)
               </Button>
             </CardContent>
           </Card>

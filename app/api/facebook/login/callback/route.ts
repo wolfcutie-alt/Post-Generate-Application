@@ -77,6 +77,12 @@ export async function GET(request: NextRequest) {
           persistSession: false,
         },
       })
+      const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: {
+          autoRefreshToken: false,
+          persistSession: false,
+        },
+      })
 
       // Check if user exists
       const { data: usersList } = await adminSupabase.auth.admin.listUsers()
@@ -106,49 +112,48 @@ export async function GET(request: NextRequest) {
         userId = newUser.user.id
       }
 
-      // Create session using admin API
-      const { data: sessionData, error: sessionError } = await adminSupabase.auth.admin.createSession({
-        user_id: userId,
+      const { data: linkData, error: linkError } = await adminSupabase.auth.admin.generateLink({
+        type: 'magiclink',
+        email: userInfo.email,
       })
 
-      if (sessionError) {
-        // Fallback to magic link
-        const { data: linkData, error: linkError } = await adminSupabase.auth.admin.generateLink({
-          type: 'magiclink',
-          email: userInfo.email,
-        })
-
-        if (linkError) {
-          throw linkError
-        }
-
-        const magicLink = new URL(linkData.properties.action_link)
-        const token = magicLink.searchParams.get('token') || magicLink.searchParams.get('token_hash')
-
-        return NextResponse.redirect(
-          new URL(`/auth/callback?token=${token}&type=magiclink`, request.nextUrl.origin)
-        )
+      if (linkError) {
+        throw linkError
       }
 
-      if (sessionData.session) {
-        const response = NextResponse.redirect(new URL(redirectTo, request.nextUrl.origin))
-        
-        response.cookies.set('sb-access-token', sessionData.session.access_token, {
-          httpOnly: false,
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: 'lax',
-          maxAge: 60 * 60 * 24 * 7,
-        })
-        
-        response.cookies.set('sb-refresh-token', sessionData.session.refresh_token, {
-          httpOnly: false,
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: 'lax',
-          maxAge: 60 * 60 * 24 * 30,
-        })
+      const tokenHash = linkData.properties?.hashed_token
 
-        return response
+      if (!tokenHash) {
+        throw new Error('Magic link token missing')
       }
+
+      const { data: sessionData, error: verifyError } = await supabase.auth.verifyOtp({
+        type: 'magiclink',
+        email: userInfo.email,
+        token_hash: tokenHash,
+      })
+
+      if (verifyError || !sessionData.session) {
+        throw verifyError || new Error('Failed to verify magic link')
+      }
+
+      const response = NextResponse.redirect(new URL(redirectTo, request.nextUrl.origin))
+
+      response.cookies.set('sb-access-token', sessionData.session.access_token, {
+        httpOnly: false,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 60 * 60 * 24 * 7,
+      })
+
+      response.cookies.set('sb-refresh-token', sessionData.session.refresh_token, {
+        httpOnly: false,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 60 * 60 * 24 * 30,
+      })
+
+      return response
     } else {
       // Fallback: Without service role key, we can't easily create users or sessions
       // This is a limitation - Admin API operations require service role key
