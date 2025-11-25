@@ -1,34 +1,138 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Facebook, CheckCircle2, Link2 } from "lucide-react"
+import { Facebook, CheckCircle2, Link2, Loader2 } from "lucide-react"
+import { supabase } from "@/lib/supabase"
+import { toast } from "sonner"
+import { useRouter, useSearchParams } from "next/navigation"
 
 export function ConnectFacebookContent() {
   const [isConnected, setIsConnected] = useState(false)
   const [connectedPages, setConnectedPages] = useState<any[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isConnecting, setIsConnecting] = useState(false)
+  const router = useRouter()
+  const searchParams = useSearchParams()
 
-  const handleConnect = () => {
-    // Simulate Facebook connection
-    setTimeout(() => {
-      setIsConnected(true)
-      setConnectedPages([
-        {
-          id: 1,
-          name: "My Business Page",
-          followers: "12.5K",
-          image: "/business-page.jpg",
+  const fetchPages = async () => {
+    setIsLoading(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+
+      if (!session) {
+        setIsLoading(false)
+        return
+      }
+
+      const response = await fetch('/api/facebook/pages', {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
         },
-        {
-          id: 2,
-          name: "Tech Reviews",
-          followers: "8.2K",
-          image: "/tech-page.jpg",
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch pages')
+      }
+
+      const { pages } = await response.json()
+
+      if (pages && pages.length > 0) {
+        setIsConnected(true)
+        setConnectedPages(pages)
+      } else {
+        setIsConnected(false)
+        setConnectedPages([])
+      }
+    } catch (error: any) {
+      console.error('Error fetching pages:', error)
+      setIsConnected(false)
+      setConnectedPages([])
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  // Check for success/error messages from OAuth callback
+  useEffect(() => {
+    const success = searchParams.get('success')
+    const error = searchParams.get('error')
+
+    if (success === 'true') {
+      toast.success("Facebook pages connected successfully!")
+      // Clean URL
+      router.replace('/dashboard/connect')
+      // Refresh pages
+      fetchPages()
+    } else if (error) {
+      toast.error(`Connection failed: ${error}`)
+      router.replace('/dashboard/connect')
+    }
+  }, [searchParams, router])
+
+  // Fetch connected pages on mount
+  useEffect(() => {
+    fetchPages()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const handleConnect = async () => {
+    setIsConnecting(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+
+      if (!session) {
+        toast.error("Please log in to connect Facebook pages")
+        router.push('/login')
+        return
+      }
+
+      const response = await fetch('/api/facebook/auth', {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
         },
-      ])
-    }, 1000)
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to initiate Facebook authentication')
+      }
+
+      const { authUrl } = await response.json()
+
+      if (authUrl) {
+        // Redirect to Facebook OAuth
+        window.location.href = authUrl
+      } else {
+        throw new Error('No authentication URL received')
+      }
+    } catch (error: any) {
+      console.error('Error connecting Facebook:', error)
+      toast.error(error.message || 'Failed to connect Facebook')
+      setIsConnecting(false)
+    }
+  }
+
+  const handleAddAnotherPage = () => {
+    handleConnect()
+  }
+
+  if (isLoading) {
+    return (
+      <div className="max-w-3xl mx-auto space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold">Connected Accounts</h1>
+          <p className="text-muted-foreground mt-2">Manage your social media connections</p>
+        </div>
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-16">
+            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            <p className="text-sm text-muted-foreground mt-4">Loading connected pages...</p>
+          </CardContent>
+        </Card>
+      </div>
+    )
   }
 
   return (
@@ -48,9 +152,18 @@ export function ConnectFacebookContent() {
             <p className="text-sm text-muted-foreground mb-6 text-center max-w-md">
               Link your Facebook pages to start publishing and managing your posts directly from PostPilot
             </p>
-            <Button onClick={handleConnect} size="lg">
-              <Facebook className="w-4 h-4 mr-2" />
-              Connect Facebook Page
+            <Button onClick={handleConnect} size="lg" disabled={isConnecting}>
+              {isConnecting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Connecting...
+                </>
+              ) : (
+                <>
+                  <Facebook className="w-4 h-4 mr-2" />
+                  Connect Facebook Page
+                </>
+              )}
             </Button>
           </CardContent>
         </Card>
@@ -95,9 +208,23 @@ export function ConnectFacebookContent() {
                 </div>
               ))}
 
-              <Button variant="outline" className="w-full mt-4 bg-transparent">
-                <Link2 className="w-4 h-4 mr-2" />
-                Add Another Page
+              <Button 
+                variant="outline" 
+                className="w-full mt-4 bg-transparent"
+                onClick={handleAddAnotherPage}
+                disabled={isConnecting}
+              >
+                {isConnecting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Connecting...
+                  </>
+                ) : (
+                  <>
+                    <Link2 className="w-4 h-4 mr-2" />
+                    Add Another Page
+                  </>
+                )}
               </Button>
             </CardContent>
           </Card>
