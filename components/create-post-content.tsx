@@ -13,12 +13,12 @@ import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 
 const toneOptions = [
-  { id: "clarity", label: "Improve clarity" },
-  { id: "shorten", label: "Shorten" },
-  { id: "lengthen", label: "Lengthen" },
-  { id: "professional", label: "Professional" },
-  { id: "casual", label: "Casual" },
-  { id: "engaging", label: "More engaging" },
+  { id: "clarity", label: "Improve clarity", prompt: "Improve clarity and flow without changing the core message." },
+  { id: "shorten", label: "Shorten", prompt: "Shorten the post, keep it punchy and under 300 characters." },
+  { id: "lengthen", label: "Lengthen", prompt: "Expand on the ideas with more context while staying under 500 characters." },
+  { id: "professional", label: "Professional", prompt: "Use a professional, confident voice with polished vocabulary." },
+  { id: "casual", label: "Casual", prompt: "Use a relaxed, friendly tone with everyday language." },
+  { id: "engaging", label: "More engaging", prompt: "Make it engaging with energetic language and a clear call to action." },
 ]
 
 export function CreatePostContent() {
@@ -93,6 +93,8 @@ export function CreatePostContent() {
     }
 
     setIsEnhancing(true)
+    const selectedToneOption = selectedTone ? toneOptions.find((tone) => tone.id === selectedTone) : null
+    const toneInstruction = selectedToneOption?.prompt ?? null
     try {
       const response = await fetch("/api/posts/enhance", {
         method: "POST",
@@ -101,7 +103,7 @@ export function CreatePostContent() {
         },
         body: JSON.stringify({
           text: originalText,
-          tone: selectedTone,
+          tone: toneInstruction,
         }),
       })
 
