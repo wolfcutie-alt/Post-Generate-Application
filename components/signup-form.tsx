@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useRouter } from "next/navigation"
-import { Mail, Lock, User, Facebook } from "lucide-react"
+import { Mail, Lock, User } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
 
@@ -108,20 +108,6 @@ export function SignupForm() {
             {isLoading ? "Creating account..." : "Create Account"}
           </Button>
         </form>
-
-        <div className="relative my-6">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-border" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-card px-2 text-muted-foreground">Or</span>
-          </div>
-        </div>
-
-        <Button variant="outline" className="w-full bg-transparent" size="lg">
-          <Facebook className="w-4 h-4 mr-2" />
-          Continue with Facebook
-        </Button>
       </CardContent>
     </Card>
   )

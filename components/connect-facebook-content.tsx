@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Facebook, CheckCircle2, Link2, Loader2 } from "lucide-react"
+import { Facebook, CheckCircle2, Link2, Loader2, X } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -14,6 +14,7 @@ export function ConnectFacebookContent() {
   const [connectedPages, setConnectedPages] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isConnecting, setIsConnecting] = useState(false)
+  const [disconnectingPageId, setDisconnectingPageId] = useState<string | null>(null)
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -118,6 +119,47 @@ export function ConnectFacebookContent() {
     handleConnect()
   }
 
+  const handleDisconnect = async (pageId: string, pageName: string) => {
+    if (!confirm(`Are you sure you want to disconnect "${pageName}"? This will remove it from PostPilot but won't revoke Facebook access.`)) {
+      return
+    }
+
+    setDisconnectingPageId(pageId)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+
+      if (!session) {
+        toast.error("Please log in to disconnect pages")
+        router.push('/login')
+        return
+      }
+
+      const response = await fetch('/api/facebook/disconnect', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ pageId }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to disconnect page')
+      }
+
+      toast.success(`"${pageName}" has been disconnected`)
+      // Refresh the pages list
+      fetchPages()
+    } catch (error: any) {
+      console.error('Error disconnecting page:', error)
+      toast.error(error.message || 'Failed to disconnect page')
+    } finally {
+      setDisconnectingPageId(null)
+    }
+  }
+
   if (isLoading) {
     return (
       <div className="max-w-3xl mx-auto space-y-6">
@@ -198,13 +240,34 @@ export function ConnectFacebookContent() {
                       <p className="text-sm text-muted-foreground">{page.followers} followers</p>
                     </div>
                   </div>
-                  <Badge
-                    variant="secondary"
-                    className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-0"
-                  >
-                    <CheckCircle2 className="w-3 h-3 mr-1" />
-                    Connected
-                  </Badge>
+                  <div className="flex items-center gap-2">
+                    <Badge
+                      variant="secondary"
+                      className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-0"
+                    >
+                      <CheckCircle2 className="w-3 h-3 mr-1" />
+                      Connected
+                    </Badge>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleDisconnect(page.id, page.name)}
+                      disabled={disconnectingPageId === page.id}
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                    >
+                      {disconnectingPageId === page.id ? (
+                        <>
+                          <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                          Disconnecting...
+                        </>
+                      ) : (
+                        <>
+                          <X className="w-3 h-3 mr-1" />
+                          Disconnect
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 </div>
               ))}
 

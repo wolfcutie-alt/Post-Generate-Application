@@ -69,6 +69,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Page access token not available" }, { status: 400 })
     }
 
+    // First, insert the post into the database
+    const { data: post, error: postInsertError } = await supabaseDataClient
+      .from("posts")
+      .insert({
+        user_id: user.id,
+        content: message.trim(),
+        status: "pending",
+      })
+      .select()
+      .single()
+
+    if (postInsertError || !post) {
+      console.error("Error inserting post:", postInsertError)
+      return NextResponse.json(
+        { error: "Failed to save post to database" },
+        { status: 500 },
+      )
+    }
+
     const formData = new URLSearchParams()
     formData.append("message", message.trim())
     formData.append("access_token", account.page_access_token)
@@ -80,18 +99,53 @@ export async function POST(request: NextRequest) {
 
     const facebookResult = await facebookResponse.json()
 
+    // Log the result and update post status
     if (!facebookResponse.ok || facebookResult.error) {
       console.error("Facebook publish error:", facebookResult.error)
+      
+      // Update post status to failed
+      await supabaseDataClient
+        .from("posts")
+        .update({ status: "failed" })
+        .eq("id", post.id)
+
+      // Insert post log with error
+      await supabaseDataClient
+        .from("post_logs")
+        .insert({
+          post_id: post.id,
+          platform: "facebook",
+          status: "failed",
+          response: facebookResult.error || { error: "Unknown error" },
+        })
+
       return NextResponse.json(
         { error: facebookResult.error?.message || "Failed to publish to Facebook" },
         { status: facebookResponse.status || 500 },
       )
     }
 
+    // Update post status to published
+    await supabaseDataClient
+      .from("posts")
+      .update({ status: "published" })
+      .eq("id", post.id)
+
+    // Insert post log with success
+    await supabaseDataClient
+      .from("post_logs")
+      .insert({
+        post_id: post.id,
+        platform: "facebook",
+        status: "published",
+        response: { facebook_post_id: facebookResult.id, page_id: account.page_id, page_name: account.page_name },
+      })
+
     return NextResponse.json({
       success: true,
       postId: facebookResult.id,
       pageName: account.page_name,
+      dbPostId: post.id,
     })
   } catch (error: any) {
     console.error("Facebook posting error:", error)
