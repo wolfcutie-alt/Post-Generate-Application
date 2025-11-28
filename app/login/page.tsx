@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { LoginForm } from "@/components/login-form"
 import { Sparkles } from "lucide-react"
 
@@ -14,7 +15,25 @@ export default function LoginPage() {
           </div>
           <p className="text-sm text-muted-foreground text-center">AI-powered social media posting made simple</p>
         </div>
-        <LoginForm />
+        <Suspense fallback={
+          <div className="border-border/50 shadow-lg rounded-lg p-6">
+            <div className="space-y-4">
+              <div className="h-6 bg-muted animate-pulse rounded" />
+              <div className="h-4 bg-muted animate-pulse rounded w-2/3" />
+              <div className="space-y-2">
+                <div className="h-4 bg-muted animate-pulse rounded" />
+                <div className="h-10 bg-muted animate-pulse rounded" />
+              </div>
+              <div className="space-y-2">
+                <div className="h-4 bg-muted animate-pulse rounded" />
+                <div className="h-10 bg-muted animate-pulse rounded" />
+              </div>
+              <div className="h-10 bg-muted animate-pulse rounded" />
+            </div>
+          </div>
+        }>
+          <LoginForm />
+        </Suspense>
       </div>
     </div>
   )
