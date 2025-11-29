@@ -1,23 +1,130 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
-import { User, Mail, Sparkles, LogOut, Moon, Sun } from "lucide-react"
+import { User, Mail, Sparkles, LogOut, Moon, Sun, Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { supabase } from "@/lib/supabase"
+import { toast } from "sonner"
 
 export function SettingsContent() {
-  const [name, setName] = useState("John Doe")
-  const [email, setEmail] = useState("john@example.com")
+  const [name, setName] = useState("")
+  const [email, setEmail] = useState("")
+  const [enhancementCount, setEnhancementCount] = useState(0)
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSaving, setIsSaving] = useState(false)
   const router = useRouter()
 
-  const handleLogout = () => {
-    router.push("/login")
+  useEffect(() => {
+    let isMounted = true
+
+    const fetchUserData = async () => {
+      setIsLoading(true)
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+
+        if (!session?.user) {
+          if (!isMounted) return
+          router.push("/login")
+          return
+        }
+
+        const user = session.user
+        const userEmail = user.email || ""
+        const userName = user.user_metadata?.full_name || userEmail.split("@")[0] || ""
+
+        if (!isMounted) return
+
+        setName(userName)
+        setEmail(userEmail)
+
+        // Fetch enhancement count
+        try {
+          const response = await fetch('/api/posts/enhance', {
+            method: 'GET',
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+            },
+          })
+
+          if (response.ok) {
+            const data = await response.json()
+            if (!isMounted) return
+            setEnhancementCount(data.count || 0)
+          }
+        } catch (error) {
+          // Enhancement count fetch failed, but don't block the UI
+          console.error('Error fetching enhancement count:', error)
+        }
+      } catch (error: any) {
+        console.error('Error fetching user data:', error)
+        toast.error('Failed to load user data')
+      } finally {
+        if (isMounted) {
+          setIsLoading(false)
+        }
+      }
+    }
+
+    fetchUserData()
+
+    return () => {
+      isMounted = false
+    }
+  }, [router])
+
+  const handleSave = async () => {
+    setIsSaving(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+
+      if (!session?.user) {
+        toast.error('You must be logged in to save changes')
+        return
+      }
+
+      const { error } = await supabase.auth.updateUser({
+        data: {
+          full_name: name,
+        },
+      })
+
+      if (error) {
+        throw error
+      }
+
+      toast.success('Profile updated successfully')
+    } catch (error: any) {
+      console.error('Error updating profile:', error)
+      toast.error(error.message || 'Failed to update profile')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut()
+      router.push("/login")
+      router.refresh()
+    } catch (error: any) {
+      console.error('Error logging out:', error)
+      toast.error('Failed to log out')
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="max-w-3xl mx-auto space-y-6">
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -33,18 +140,6 @@ export function SettingsContent() {
           <CardDescription>Update your personal details</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="flex items-center gap-4">
-            <Avatar className="w-20 h-20">
-              <AvatarImage src="/abstract-profile.png" />
-              <AvatarFallback className="text-lg">JD</AvatarFallback>
-            </Avatar>
-            <Button variant="outline" size="sm">
-              Change Photo
-            </Button>
-          </div>
-
-          <Separator />
-
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="name">Full Name</Label>
@@ -62,13 +157,23 @@ export function SettingsContent() {
                   id="email"
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  disabled
                   className="pl-10"
                 />
               </div>
+              <p className="text-xs text-muted-foreground">Email cannot be changed</p>
             </div>
 
-            <Button>Save Changes</Button>
+            <Button onClick={handleSave} disabled={isSaving}>
+              {isSaving ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                'Save Changes'
+              )}
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -86,11 +191,11 @@ export function SettingsContent() {
               </div>
               <div>
                 <p className="font-semibold">AI Enhancements Used</p>
-                <p className="text-sm text-muted-foreground">This month</p>
+                <p className="text-sm text-muted-foreground">Total usage</p>
               </div>
             </div>
             <Badge variant="secondary" className="text-lg px-3 py-1">
-              24 / 100
+              {enhancementCount} / 3
             </Badge>
           </div>
         </CardContent>

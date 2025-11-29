@@ -7,6 +7,55 @@ const openAiApiKey = process.env.OPENAI_API_KEY
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 
+export async function GET(request: NextRequest) {
+  try {
+    // Authenticate user
+    const cookieStore = await cookies()
+    const authHeader = request.headers.get('authorization')
+    const accessToken = authHeader?.replace('Bearer ', '') || cookieStore.get('sb-access-token')?.value
+    
+    if (!accessToken) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      global: {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+    })
+
+    const { data: { user }, error: userError } = await supabase.auth.getUser(accessToken)
+
+    if (userError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Get enhancement count
+    const { data: enhancementData, error: enhancementError } = await supabase
+      .from('user_enhancements')
+      .select('count')
+      .eq('user_id', user.id)
+      .single()
+
+    let currentCount = 0
+    if (enhancementError && enhancementError.code !== 'PGRST116') {
+      console.error('Error checking enhancement count:', enhancementError)
+    } else if (enhancementData) {
+      currentCount = enhancementData.count || 0
+    }
+
+    return NextResponse.json({ count: currentCount })
+  } catch (error: any) {
+    console.error("Error fetching enhancement count:", error)
+    return NextResponse.json(
+      { error: error.message || "Failed to fetch enhancement count" },
+      { status: error.status || 500 },
+    )
+  }
+}
+
 export async function POST(request: NextRequest) {
   if (!openAiApiKey) {
     return NextResponse.json({ error: "Missing OpenAI configuration" }, { status: 500 })
