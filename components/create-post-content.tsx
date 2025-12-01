@@ -1,24 +1,38 @@
 "use client"
 
+import type React from "react"
+
 import { useEffect, useState, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { Sparkles, Upload, Calendar, Send, Facebook, X } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
+import Image from "next/image"
 
 const toneOptions = [
   { id: "clarity", label: "Improve clarity", prompt: "Improve clarity and flow without changing the core message." },
   { id: "shorten", label: "Shorten", prompt: "Shorten the post, keep it punchy and under 300 characters." },
-  { id: "lengthen", label: "Lengthen", prompt: "Expand on the ideas with more context while staying under 500 characters." },
-  { id: "professional", label: "Professional", prompt: "Use a professional, confident voice with polished vocabulary." },
+  {
+    id: "lengthen",
+    label: "Lengthen",
+    prompt: "Expand on the ideas with more context while staying under 500 characters.",
+  },
+  {
+    id: "professional",
+    label: "Professional",
+    prompt: "Use a professional, confident voice with polished vocabulary.",
+  },
   { id: "casual", label: "Casual", prompt: "Use a relaxed, friendly tone with everyday language." },
-  { id: "engaging", label: "More engaging", prompt: "Make it engaging with energetic language and a clear call to action." },
+  {
+    id: "engaging",
+    label: "More engaging",
+    prompt: "Make it engaging with energetic language and a clear call to action.",
+  },
 ]
 
 export function CreatePostContent() {
@@ -100,7 +114,9 @@ export function CreatePostContent() {
     const selectedToneOption = selectedTone ? toneOptions.find((tone) => tone.id === selectedTone) : null
     const toneInstruction = selectedToneOption?.prompt ?? null
     try {
-      const { data: { session } } = await supabase.auth.getSession()
+      const {
+        data: { session },
+      } = await supabase.auth.getSession()
 
       if (!session) {
         toast.error("You must be logged in to enhance posts")
@@ -262,7 +278,9 @@ export function CreatePostContent() {
         <div className="lg:col-span-2 space-y-6">
           <Card className="border-2 border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50/50 to-purple-50/50 dark:from-blue-950/20 dark:to-purple-950/20">
             <CardHeader>
-              <CardTitle className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Write Your Post</CardTitle>
+              <CardTitle className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                Write Your Post
+              </CardTitle>
               <CardDescription>Start typing your message or upload an image</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -287,7 +305,11 @@ export function CreatePostContent() {
                 <Label>Image (Optional)</Label>
                 {imagePreview ? (
                   <div className="relative border-2 border-border rounded-lg overflow-hidden">
-                    <img src={imagePreview} alt="Preview" className="w-full h-auto max-h-96 object-contain" />
+                    <img
+                      src={imagePreview || "/placeholder.svg"}
+                      alt="Preview"
+                      className="w-full h-auto max-h-96 object-contain"
+                    />
                     <Button
                       type="button"
                       variant="destructive"
@@ -321,7 +343,8 @@ export function CreatePostContent() {
                     />
                     <Upload className="w-8 h-8 mx-auto text-blue-600 dark:text-blue-400 mb-2" />
                     <p className="text-sm text-muted-foreground">
-                      Drag & drop an image or <span className="text-blue-600 dark:text-blue-400 font-medium">browse</span>
+                      Drag & drop an image or{" "}
+                      <span className="text-blue-600 dark:text-blue-400 font-medium">browse</span>
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">Max size: 10MB</p>
                   </div>
@@ -333,10 +356,18 @@ export function CreatePostContent() {
           <Card className="border-2 border-purple-200 dark:border-purple-800 bg-gradient-to-br from-purple-50/50 to-pink-50/50 dark:from-purple-950/20 dark:to-pink-950/20">
             <CardHeader>
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center">
-                  <Sparkles className="w-5 h-5 text-white" />
+                <div className="w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center">
+                  <Image
+                    src="/postpilot-logo.png"
+                    alt="PostPilot"
+                    width={32}
+                    height={32}
+                    className="w-full h-full object-contain"
+                  />
                 </div>
-                <CardTitle className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">AI Enhancement</CardTitle>
+                <CardTitle className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                  AI Enhancement
+                </CardTitle>
               </div>
               <CardDescription>Choose a tone and let AI improve your post</CardDescription>
             </CardHeader>
@@ -361,10 +392,10 @@ export function CreatePostContent() {
                 </div>
               </div>
 
-              <Button 
-                onClick={handleEnhance} 
-                disabled={!originalText || isEnhancing} 
-                className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 shadow-md" 
+              <Button
+                onClick={handleEnhance}
+                disabled={!originalText || isEnhancing}
+                className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 shadow-md"
                 size="lg"
               >
                 {isEnhancing ? (
@@ -378,7 +409,6 @@ export function CreatePostContent() {
                   </>
                 )}
               </Button>
-
             </CardContent>
           </Card>
         </div>
@@ -386,14 +416,20 @@ export function CreatePostContent() {
         <div className="space-y-6">
           <Card className="border-2 border-green-200 dark:border-green-800 bg-gradient-to-br from-green-50/50 to-emerald-50/50 dark:from-green-950/20 dark:to-emerald-950/20">
             <CardHeader>
-              <CardTitle className="bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">Preview</CardTitle>
+              <CardTitle className="bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+                Preview
+              </CardTitle>
               <CardDescription>How your post will appear</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="border border-border rounded-lg p-4 space-y-3">
                 <div className="flex items-center gap-3">
                   {previewPage?.image ? (
-                    <img src={previewPage.image} alt={previewPage.name} className="w-10 h-10 rounded-full object-cover" />
+                    <img
+                      src={previewPage.image || "/placeholder.svg"}
+                      alt={previewPage.name}
+                      className="w-10 h-10 rounded-full object-cover"
+                    />
                   ) : (
                     <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
                       <Facebook className="w-5 h-5 text-primary-foreground" />
@@ -406,7 +442,7 @@ export function CreatePostContent() {
                 </div>
                 {imagePreview && (
                   <div className="rounded-lg overflow-hidden">
-                    <img src={imagePreview} alt="Post preview" className="w-full h-auto" />
+                    <img src={imagePreview || "/placeholder.svg"} alt="Post preview" className="w-full h-auto" />
                   </div>
                 )}
                 <p className="text-sm whitespace-pre-wrap">{previewContent}</p>
@@ -414,9 +450,11 @@ export function CreatePostContent() {
             </CardContent>
           </Card>
 
-          <Card className="border-2 border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50/50 to-cyan-50/50 dark:from-blue-950/20 dark:to-cyan-950/20">
+          <Card className="border-2 border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50/50 to-cyan-50/50 dark:from-blue-950/20 dark:to-cyan-950/50">
             <CardHeader>
-              <CardTitle className="bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">Publish Options</CardTitle>
+              <CardTitle className="bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
+                Publish Options
+              </CardTitle>
               <CardDescription>Select a page and send your post to Facebook</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

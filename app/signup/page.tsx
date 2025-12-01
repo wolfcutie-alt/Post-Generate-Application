@@ -1,5 +1,5 @@
 import { SignupForm } from "@/components/signup-form"
-import { Sparkles } from "lucide-react"
+import Image from "next/image"
 import Link from "next/link"
 
 export default function SignupPage() {
@@ -8,17 +8,28 @@ export default function SignupPage() {
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center mb-8">
           <div className="flex items-center gap-2 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center shadow-lg">
-              <Sparkles className="w-6 h-6 text-white" />
+            <div className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center">
+              <Image
+                src="/postpilot-logo.png"
+                alt="PostPilot"
+                width={40}
+                height={40}
+                className="w-full h-full object-contain"
+              />
             </div>
-            <h1 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">PostPilot</h1>
+            <h1 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+              PostPilot
+            </h1>
           </div>
           <p className="text-sm text-muted-foreground text-center">Create your account to get started</p>
         </div>
         <SignupForm />
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Already have an account?{" "}
-          <Link href="/login" className="text-purple-600 dark:text-purple-400 hover:text-pink-600 dark:hover:text-pink-400 hover:underline font-medium">
+          <Link
+            href="/login"
+            className="text-purple-600 dark:text-purple-400 hover:text-pink-600 dark:hover:text-pink-400 hover:underline font-medium"
+          >
             Sign in
           </Link>
         </p>
