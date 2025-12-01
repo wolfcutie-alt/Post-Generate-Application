@@ -33,7 +33,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const { pageId, message } = await request.json()
+    // Handle both FormData and JSON requests
+    const contentType = request.headers.get("content-type") || ""
+    let pageId: string
+    let message: string
+    let imageFile: File | null = null
+
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await request.formData()
+      pageId = formData.get("pageId") as string
+      message = formData.get("message") as string
+      const image = formData.get("image") as File | null
+      if (image && image.size > 0) {
+        imageFile = image
+      }
+    } else {
+      const body = await request.json()
+      pageId = body.pageId
+      message = body.message
+    }
 
     if (!pageId || typeof pageId !== "string") {
       return NextResponse.json({ error: "A Facebook page is required" }, { status: 400 })
@@ -88,16 +106,37 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const formData = new URLSearchParams()
-    formData.append("message", message.trim())
-    formData.append("access_token", account.page_access_token)
+    // If there's an image, use the photos endpoint, otherwise use feed endpoint
+    let facebookResponse: Response
+    let facebookResult: any
 
-    const facebookResponse = await fetch(`https://graph.facebook.com/v22.0/${account.page_id}/feed`, {
-      method: "POST",
-      body: formData,
-    })
+    if (imageFile) {
+      // Upload photo with message
+      const photoFormData = new FormData()
+      photoFormData.append("message", message.trim())
+      photoFormData.append("access_token", account.page_access_token)
+      
+      // Convert File to Blob for FormData
+      const imageBlob = new Blob([await imageFile.arrayBuffer()], { type: imageFile.type })
+      photoFormData.append("source", imageBlob, imageFile.name)
 
-    const facebookResult = await facebookResponse.json()
+      facebookResponse = await fetch(`https://graph.facebook.com/v22.0/${account.page_id}/photos`, {
+        method: "POST",
+        body: photoFormData,
+      })
+    } else {
+      // Post text-only to feed
+      const formData = new URLSearchParams()
+      formData.append("message", message.trim())
+      formData.append("access_token", account.page_access_token)
+
+      facebookResponse = await fetch(`https://graph.facebook.com/v22.0/${account.page_id}/feed`, {
+        method: "POST",
+        body: formData,
+      })
+    }
+
+    facebookResult = await facebookResponse.json()
 
     // Log the result and update post status
     if (!facebookResponse.ok || facebookResult.error) {

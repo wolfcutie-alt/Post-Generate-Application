@@ -15,6 +15,7 @@ export function ConnectFacebookContent() {
   const [isLoading, setIsLoading] = useState(true)
   const [isConnecting, setIsConnecting] = useState(false)
   const [disconnectingPageId, setDisconnectingPageId] = useState<string | null>(null)
+  const [showSuccessMessage, setShowSuccessMessage] = useState(false)
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -63,14 +64,22 @@ export function ConnectFacebookContent() {
 
     if (success === 'true') {
       toast.success("Facebook pages connected successfully!")
+      // Show success message
+      setShowSuccessMessage(true)
       // Clean URL
       router.replace('/dashboard/connect')
       // Refresh pages
       fetchPages()
+      // Hide success message after 5 seconds
+      const timer = setTimeout(() => {
+        setShowSuccessMessage(false)
+      }, 5000)
+      return () => clearTimeout(timer)
     } else if (error) {
       toast.error(`Connection failed: ${error}`)
       router.replace('/dashboard/connect')
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, router])
 
   // Fetch connected pages on mount
@@ -180,21 +189,30 @@ export function ConnectFacebookContent() {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Connected Accounts</h1>
+        <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+          Connected Accounts
+        </h1>
         <p className="text-muted-foreground mt-2">Manage your social media connections</p>
       </div>
 
       {!isConnected ? (
-        <Card className="border-dashed border-2">
+        <Card className="border-dashed border-2 border-blue-300 dark:border-blue-700 bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 dark:from-blue-950/30 dark:via-purple-950/30 dark:to-pink-950/30 shadow-lg">
           <CardContent className="flex flex-col items-center justify-center py-16">
-            <div className="w-16 h-16 rounded-full bg-blue-500/10 flex items-center justify-center mb-4">
-              <Facebook className="w-8 h-8 text-blue-500" />
+            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center mb-4 shadow-lg">
+              <Facebook className="w-8 h-8 text-white" />
             </div>
-            <h3 className="text-xl font-semibold mb-2">Connect Your Facebook Page</h3>
+            <h3 className="text-xl font-semibold mb-2 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+              Connect Your Facebook Page
+            </h3>
             <p className="text-sm text-muted-foreground mb-6 text-center max-w-md">
               Link your Facebook pages to start publishing and managing your posts directly from PostPilot
             </p>
-            <Button onClick={handleConnect} size="lg" disabled={isConnecting}>
+            <Button 
+              onClick={handleConnect} 
+              size="lg" 
+              disabled={isConnecting}
+              className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-md"
+            >
               {isConnecting ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -211,23 +229,27 @@ export function ConnectFacebookContent() {
         </Card>
       ) : (
         <div className="space-y-4">
-          <Card className="bg-emerald-500/5 border-emerald-500/20">
-            <CardContent className="flex items-center gap-3 py-4">
-              <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-              <p className="text-sm font-medium">Facebook account connected successfully!</p>
-            </CardContent>
-          </Card>
+          {showSuccessMessage && (
+            <Card className="bg-gradient-to-r from-emerald-500/10 via-green-500/10 to-teal-500/10 border-2 border-emerald-500/30 dark:border-emerald-500/20 shadow-md animate-in fade-in slide-in-from-top-2 duration-300">
+              <CardContent className="flex items-center gap-3 py-4">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center">
+                  <CheckCircle2 className="w-5 h-5 text-white" />
+                </div>
+                <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Facebook account connected successfully!</p>
+              </CardContent>
+            </Card>
+          )}
 
-          <Card>
+          <Card className="border-2 border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50/50 to-purple-50/50 dark:from-blue-950/20 dark:to-purple-950/20">
             <CardHeader>
-              <CardTitle>Your Facebook Pages</CardTitle>
+              <CardTitle className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Your Facebook Pages</CardTitle>
               <CardDescription>Manage the pages you have access to</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {connectedPages.map((page) => (
                 <div
                   key={page.id}
-                  className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-muted/50 transition-colors"
+                  className="flex items-center justify-between p-4 border-2 border-blue-200 dark:border-blue-800 rounded-lg hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 dark:hover:from-blue-950/20 dark:hover:to-purple-950/20 transition-all duration-200 hover:shadow-md"
                 >
                   <div className="flex items-center gap-4">
                     <img
@@ -243,7 +265,7 @@ export function ConnectFacebookContent() {
                   <div className="flex items-center gap-2">
                     <Badge
                       variant="secondary"
-                      className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-0"
+                      className="bg-gradient-to-r from-emerald-500 to-green-500 text-white border-0 shadow-sm"
                     >
                       <CheckCircle2 className="w-3 h-3 mr-1" />
                       Connected
@@ -273,7 +295,7 @@ export function ConnectFacebookContent() {
 
               <Button 
                 variant="outline" 
-                className="w-full mt-4 bg-transparent"
+                className="w-full mt-4 border-2 border-blue-300 dark:border-blue-700 hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 dark:hover:from-blue-950/20 dark:hover:to-purple-950/20 hover:border-blue-500 dark:hover:border-blue-500"
                 onClick={handleAddAnotherPage}
                 disabled={isConnecting}
               >

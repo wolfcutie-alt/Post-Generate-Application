@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
       `)
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
-      .limit(10)
+      .limit(100)
 
     // Sort post_logs by created_at descending to get the latest log
     if (posts) {

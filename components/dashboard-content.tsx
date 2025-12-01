@@ -69,20 +69,22 @@ export function DashboardContent() {
   return (
     <div className="max-w-5xl mx-auto space-y-8">
       <div>
-        <h1 className="text-3xl font-bold text-balance">Welcome back!</h1>
+        <h1 className="text-3xl font-bold text-balance bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+          Welcome back!
+        </h1>
         <p className="text-muted-foreground mt-2">Manage your social media posts with AI-powered enhancements</p>
       </div>
 
-      <Card className="border-dashed border-2 border-muted-foreground/25 bg-muted/20">
+      <Card className="border-dashed border-2 border-blue-300 dark:border-blue-700 bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 dark:from-blue-950/30 dark:via-purple-950/30 dark:to-pink-950/30 shadow-lg">
         <CardContent className="flex flex-col items-center justify-center py-12">
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-            <PenSquare className="w-6 h-6 text-primary" />
+          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center mb-4 shadow-lg">
+            <PenSquare className="w-8 h-8 text-white" />
           </div>
-          <h3 className="text-lg font-semibold mb-2">Ready to create?</h3>
+          <h3 className="text-lg font-semibold mb-2 text-blue-900 dark:text-blue-100">Ready to create?</h3>
           <p className="text-sm text-muted-foreground mb-4 text-center max-w-sm">
             Start crafting your next social media post with AI-powered enhancement
           </p>
-          <Button asChild size="lg">
+          <Button asChild size="lg" className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-md">
             <Link href="/dashboard/create">
               <PenSquare className="w-4 h-4 mr-2" />
               Create New Post
@@ -93,9 +95,13 @@ export function DashboardContent() {
 
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-semibold">Recent Posts</h2>
-          <Button variant="ghost" size="sm">
-            View All
+          <h2 className="text-xl font-semibold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+            Recent Posts
+          </h2>
+          <Button variant="ghost" size="sm" asChild className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950">
+            <Link href="/dashboard/posts">
+              View All
+            </Link>
           </Button>
         </div>
         {isLoadingPosts ? (
@@ -111,13 +117,18 @@ export function DashboardContent() {
         ) : (
           <div className="space-y-3">
             {recentPosts.map((post) => (
-            <Card key={post.id} className="hover:shadow-md transition-shadow">
+            <Card 
+              key={post.id} 
+              className="hover:shadow-lg transition-all duration-200 border-2 hover:border-blue-300 dark:hover:border-blue-700 bg-gradient-to-br from-white to-gray-50 dark:from-gray-900 dark:to-gray-800"
+            >
               <CardContent className="p-4">
                 <div className="flex items-start gap-4">
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-foreground mb-2 line-clamp-2">{post.content}</p>
                     <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <span>{post.platform}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300 font-medium">
+                        {post.platform}
+                      </span>
                       <span>•</span>
                       <span>{post.date}</span>
                     </div>
@@ -126,26 +137,26 @@ export function DashboardContent() {
                     {post.status === "published" && (
                       <Badge
                         variant="secondary"
-                        className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-0"
+                        className="bg-gradient-to-r from-emerald-500 to-green-500 text-white border-0 shadow-sm"
                       >
                         <CheckCircle2 className="w-3 h-3 mr-1" />
                         Published
                       </Badge>
                     )}
                     {post.status === "failed" && (
-                      <Badge variant="secondary" className="bg-red-500/10 text-red-600 dark:text-red-400 border-0">
+                      <Badge variant="secondary" className="bg-gradient-to-r from-red-500 to-rose-500 text-white border-0 shadow-sm">
                         <XCircle className="w-3 h-3 mr-1" />
                         Failed
                       </Badge>
                     )}
                     {post.status === "scheduled" && (
-                      <Badge variant="secondary" className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-0">
+                      <Badge variant="secondary" className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white border-0 shadow-sm">
                         <Clock className="w-3 h-3 mr-1" />
                         Scheduled
                       </Badge>
                     )}
                     {post.status === "pending" && (
-                      <Badge variant="secondary" className="bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border-0">
+                      <Badge variant="secondary" className="bg-gradient-to-r from-yellow-500 to-amber-500 text-white border-0 shadow-sm">
                         <Clock className="w-3 h-3 mr-1" />
                         Pending
                       </Badge>

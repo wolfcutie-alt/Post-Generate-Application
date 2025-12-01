@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { User, Mail, Sparkles, LogOut, Moon, Sun, Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useTheme } from "next-themes"
 import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
 
@@ -17,7 +18,13 @@ export function SettingsContent() {
   const [enhancementCount, setEnhancementCount] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
+  const { theme, setTheme } = useTheme()
+  const [mounted, setMounted] = useState(false)
   const router = useRouter()
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   useEffect(() => {
     let isMounted = true
@@ -130,41 +137,52 @@ export function SettingsContent() {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Settings</h1>
+        <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+          Settings
+        </h1>
         <p className="text-muted-foreground mt-2">Manage your account and preferences</p>
       </div>
 
-      <Card>
+      <Card className="border-2 border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50/50 to-purple-50/50 dark:from-blue-950/20 dark:to-purple-950/20">
         <CardHeader>
-          <CardTitle>Profile Information</CardTitle>
+          <CardTitle className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Profile Information</CardTitle>
           <CardDescription>Update your personal details</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
+              <Label htmlFor="name" className="text-blue-900 dark:text-blue-100">Full Name</Label>
               <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="pl-10" />
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <Input 
+                  id="name" 
+                  value={name} 
+                  onChange={(e) => setName(e.target.value)} 
+                  className="pl-10 border-blue-200 dark:border-blue-800 focus:border-blue-500 focus:ring-blue-500" 
+                />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email Address</Label>
+              <Label htmlFor="email" className="text-blue-900 dark:text-blue-100">Email Address</Label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-600 dark:text-blue-400" />
                 <Input
                   id="email"
                   type="email"
                   value={email}
                   disabled
-                  className="pl-10"
+                  className="pl-10 border-blue-200 dark:border-blue-800"
                 />
               </div>
               <p className="text-xs text-muted-foreground">Email cannot be changed</p>
             </div>
 
-            <Button onClick={handleSave} disabled={isSaving}>
+            <Button 
+              onClick={handleSave} 
+              disabled={isSaving}
+              className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-md"
+            >
               {isSaving ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -178,58 +196,92 @@ export function SettingsContent() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="border-2 border-purple-200 dark:border-purple-800 bg-gradient-to-br from-purple-50/50 to-pink-50/50 dark:from-purple-950/20 dark:to-pink-950/20">
         <CardHeader>
-          <CardTitle>AI Usage</CardTitle>
+          <CardTitle className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">AI Usage</CardTitle>
           <CardDescription>Track your AI enhancement credits</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between p-4 rounded-lg bg-muted">
+          <div className="flex items-center justify-between p-4 rounded-lg bg-gradient-to-r from-purple-100/50 to-pink-100/50 dark:from-purple-900/20 dark:to-pink-900/20 border-2 border-purple-200 dark:border-purple-800">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                <Sparkles className="w-5 h-5 text-primary" />
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center shadow-md">
+                <Sparkles className="w-5 h-5 text-white" />
               </div>
               <div>
                 <p className="font-semibold">AI Enhancements Used</p>
                 <p className="text-sm text-muted-foreground">Total usage</p>
               </div>
             </div>
-            <Badge variant="secondary" className="text-lg px-3 py-1">
+            <Badge variant="secondary" className="text-lg px-3 py-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white border-0 shadow-sm">
               {enhancementCount} / 3
             </Badge>
           </div>
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="border-2 border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50/50 to-purple-50/50 dark:from-blue-950/20 dark:to-purple-950/20">
         <CardHeader>
-          <CardTitle>Appearance</CardTitle>
+          <CardTitle className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Appearance</CardTitle>
           <CardDescription>Customize how PostPilot looks</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <Moon className="w-5 h-5 text-muted-foreground" />
+              {mounted && theme === "dark" ? (
+                <Moon className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+              ) : (
+                <Sun className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
+              )}
               <div>
                 <p className="font-medium">Theme</p>
-                <p className="text-sm text-muted-foreground">Choose your preferred theme</p>
+                <p className="text-sm text-muted-foreground">
+                  {mounted ? (theme === "dark" ? "Dark mode" : theme === "light" ? "Light mode" : "System") : "Loading..."}
+                </p>
               </div>
             </div>
-            <Button variant="outline" size="sm">
-              <Sun className="w-4 h-4 mr-2" />
-              Toggle Theme
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant={mounted && theme === "light" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setTheme("light")}
+                className={mounted && theme === "light" ? "bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600" : ""}
+              >
+                <Sun className="w-4 h-4 mr-2" />
+                Light
+              </Button>
+              <Button
+                variant={mounted && theme === "dark" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setTheme("dark")}
+                className={mounted && theme === "dark" ? "bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700" : ""}
+              >
+                <Moon className="w-4 h-4 mr-2" />
+                Dark
+              </Button>
+              <Button
+                variant={mounted && theme === "system" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setTheme("system")}
+                className={mounted && theme === "system" ? "bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-700 hover:to-gray-800" : ""}
+              >
+                System
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      <Card className="border-destructive/50">
+      <Card className="border-2 border-red-200 dark:border-red-800 bg-gradient-to-br from-red-50/50 to-rose-50/50 dark:from-red-950/20 dark:to-rose-950/20">
         <CardHeader>
-          <CardTitle className="text-destructive">Account Actions</CardTitle>
+          <CardTitle className="bg-gradient-to-r from-red-600 to-rose-600 bg-clip-text text-transparent">Account Actions</CardTitle>
           <CardDescription>Sign out of your account</CardDescription>
         </CardHeader>
         <CardContent>
-          <Button variant="destructive" onClick={handleLogout}>
+          <Button 
+            variant="destructive" 
+            onClick={handleLogout}
+            className="bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 shadow-md"
+          >
             <LogOut className="w-4 h-4 mr-2" />
             Logout
           </Button>
