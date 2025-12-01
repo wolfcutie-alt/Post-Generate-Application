@@ -1,5 +1,5 @@
-import { Redirect } from "@/components/redirect"
+import { LandingPage } from "@/components/landing-page"
 
 export default function Home() {
-  return <Redirect to="/login" />
+  return <LandingPage />
 }
