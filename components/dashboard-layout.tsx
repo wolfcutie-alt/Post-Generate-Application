@@ -24,7 +24,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
       {/* Mobile header */}
-      <div className="lg:hidden border-b border-blue-200 dark:border-blue-800 bg-gradient-to-r from-blue-50 via-purple-50 to-pink-50 dark:from-blue-950/30 dark:via-purple-950/30 dark:to-pink-950/30 sticky top-0 z-40 shadow-md">
+      <div className="lg:hidden border-b border-blue-200 dark:border-blue-800 bg-gradient-to-r from-blue-50 via-purple-50 to-pink-50 dark:from-blue-950/30 dark:via-purple-950/30 dark:to-pink-950/30 shadow-md">
         <div className="flex items-center justify-between p-4">
           <Link href="/dashboard" className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-lg overflow-hidden flex items-center justify-center bg-white dark:bg-gray-900 shadow-md">
