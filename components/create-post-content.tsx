@@ -251,6 +251,13 @@ export function CreatePostContent() {
       }
 
       toast.success(`Published to ${data.pageName || "Facebook"}`)
+      
+      // Clear the form after successful publish
+      setOriginalText("")
+      setSelectedImage(null)
+      setImagePreview(null)
+      setEnhancedText("")
+      setSelectedTone(null)
     } catch (error: any) {
       console.error("Publish error:", error)
       toast.error(error.message || "Failed to publish to Facebook.")
