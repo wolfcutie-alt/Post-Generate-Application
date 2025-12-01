@@ -26,17 +26,17 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       {/* Mobile header */}
       <div className="lg:hidden border-b border-blue-200 dark:border-blue-800 bg-gradient-to-r from-blue-50 via-purple-50 to-pink-50 dark:from-blue-950/30 dark:via-purple-950/30 dark:to-pink-950/30 sticky top-0 z-40 shadow-md">
         <div className="flex items-center justify-between p-4">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center">
+          <Link href="/dashboard" className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-lg overflow-hidden flex items-center justify-center bg-white dark:bg-gray-900 shadow-md">
               <Image
                 src="/postpilot-logo.png"
                 alt="PostPilot"
-                width={32}
-                height={32}
+                width={48}
+                height={48}
                 className="w-full h-full object-contain"
               />
             </div>
-            <span className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+            <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
               PostPilot
             </span>
           </Link>
@@ -73,17 +73,17 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       {/* Desktop sidebar */}
       <aside className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-64 lg:flex-col">
         <div className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-blue-200 dark:border-blue-800 bg-gradient-to-b from-blue-50 via-purple-50 to-pink-50 dark:from-blue-950/30 dark:via-purple-950/30 dark:to-pink-950/30 px-6 py-8 shadow-lg">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center">
+          <Link href="/dashboard" className="flex items-center gap-3">
+            <div className="w-16 h-16 rounded-xl overflow-hidden flex items-center justify-center bg-white dark:bg-gray-900 shadow-lg">
               <Image
                 src="/postpilot-logo.png"
                 alt="PostPilot"
-                width={40}
-                height={40}
+                width={64}
+                height={64}
                 className="w-full h-full object-contain"
               />
             </div>
-            <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+            <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
               PostPilot
             </span>
           </Link>

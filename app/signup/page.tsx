@@ -7,17 +7,17 @@ export default function SignupPage() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-pink-50 to-blue-50 dark:from-purple-950 dark:via-pink-950 dark:to-blue-950 p-4">
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center mb-8">
-          <div className="flex items-center gap-2 mb-2">
-            <div className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-20 h-20 rounded-xl overflow-hidden flex items-center justify-center bg-white dark:bg-gray-900 shadow-lg">
               <Image
                 src="/postpilot-logo.png"
                 alt="PostPilot"
-                width={40}
-                height={40}
+                width={80}
+                height={80}
                 className="w-full h-full object-contain"
               />
             </div>
-            <h1 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
               PostPilot
             </h1>
           </div>
