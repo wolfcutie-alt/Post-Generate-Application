@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
     // Get enhancement count
     const { data: enhancementData, error: enhancementError } = await supabase
       .from('user_enhancements')
-      .select('count')
+      .select('count, created_at, updated_at')
       .eq('user_id', user.id)
       .single()
 
@@ -43,7 +43,22 @@ export async function GET(request: NextRequest) {
     if (enhancementError && enhancementError.code !== 'PGRST116') {
       console.error('Error checking enhancement count:', enhancementError)
     } else if (enhancementData) {
-      currentCount = enhancementData.count || 0
+      // Check if a week has passed since creation (created_at is the reset reference)
+      const now = new Date()
+      const createdDate = new Date(enhancementData.created_at)
+      const daysSinceCreation = (now.getTime() - createdDate.getTime()) / (1000 * 60 * 60 * 24)
+      
+      if (daysSinceCreation >= 7) {
+        // Reset count after 1 week - update both count and created_at to restart the timer
+        currentCount = 0
+        const resetTime = now.toISOString()
+        await supabase
+          .from('user_enhancements')
+          .update({ count: 0, created_at: resetTime, updated_at: resetTime })
+          .eq('user_id', user.id)
+      } else {
+        currentCount = enhancementData.count || 0
+      }
     }
 
     return NextResponse.json({ count: currentCount })
@@ -88,7 +103,7 @@ export async function POST(request: NextRequest) {
     // Check enhancement count
     const { data: enhancementData, error: enhancementError } = await supabase
       .from('user_enhancements')
-      .select('count')
+      .select('count, created_at, updated_at')
       .eq('user_id', user.id)
       .single()
 
@@ -96,13 +111,28 @@ export async function POST(request: NextRequest) {
     if (enhancementError && enhancementError.code !== 'PGRST116') {
       console.error('Error checking enhancement count:', enhancementError)
     } else if (enhancementData) {
-      currentCount = enhancementData.count || 0
+      // Check if a week has passed since creation (created_at is the reset reference)
+      const now = new Date()
+      const createdDate = new Date(enhancementData.created_at)
+      const daysSinceCreation = (now.getTime() - createdDate.getTime()) / (1000 * 60 * 60 * 24)
+      
+      if (daysSinceCreation >= 7) {
+        // Reset count after 1 week - update both count and created_at to restart the timer
+        currentCount = 0
+        const resetTime = now.toISOString()
+        await supabase
+          .from('user_enhancements')
+          .update({ count: 0, created_at: resetTime, updated_at: resetTime })
+          .eq('user_id', user.id)
+      } else {
+        currentCount = enhancementData.count || 0
+      }
     }
 
     // Check if user has exceeded the limit
-    if (currentCount >= 3) {
+    if (currentCount >= 2) {
       return NextResponse.json(
-        { error: 'You have reached the maximum limit of 3 enhancements' },
+        { error: 'You have reached the maximum limit of 2 enhancements' },
         { status: 403 }
       )
     }
@@ -163,17 +193,18 @@ ${text.trim()}`,
 
     // Increment enhancement count after successful enhancement
     const newCount = currentCount + 1
+    const now = new Date().toISOString()
     if (enhancementData) {
-      // Update existing record
+      // Update existing record - only update count, not updated_at (to preserve reset timer)
       await supabase
         .from('user_enhancements')
-        .update({ count: newCount, updated_at: new Date().toISOString() })
+        .update({ count: newCount })
         .eq('user_id', user.id)
     } else {
       // Create new record
       await supabase
         .from('user_enhancements')
-        .insert({ user_id: user.id, count: newCount, created_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .insert({ user_id: user.id, count: newCount, created_at: now, updated_at: now })
     }
 
     return NextResponse.json({ enhancedText })

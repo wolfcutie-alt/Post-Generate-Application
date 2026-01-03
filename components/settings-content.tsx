@@ -6,17 +6,27 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
-import { User, Mail, LogOut, Moon, Sun, Loader2 } from "lucide-react"
+import { User, Mail, LogOut, Moon, Sun, Loader2, CreditCard, Check, X } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
 import Image from "next/image"
+import Link from "next/link"
+
+interface Subscription {
+  id: string
+  status: string
+  currentPeriodEnd: number
+  cancelAtPeriodEnd: boolean
+  priceId: string
+}
 
 export function SettingsContent() {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [enhancementCount, setEnhancementCount] = useState(0)
+  const [subscription, setSubscription] = useState<Subscription | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const { theme, setTheme } = useTheme()
@@ -69,6 +79,24 @@ export function SettingsContent() {
         } catch (error) {
           // Enhancement count fetch failed, but don't block the UI
           console.error("Error fetching enhancement count:", error)
+        }
+
+        // Fetch subscription status
+        try {
+          const subResponse = await fetch("/api/stripe/subscription", {
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+            },
+          })
+
+          if (subResponse.ok) {
+            const subData = await subResponse.json()
+            if (!isMounted) return
+            setSubscription(subData.subscription)
+          }
+        } catch (error) {
+          // Subscription fetch failed, but don't block the UI
+          console.error("Error fetching subscription:", error)
         }
       } catch (error: any) {
         console.error("Error fetching user data:", error)
@@ -237,6 +265,62 @@ export function SettingsContent() {
             >
               {enhancementCount} / 3
             </Badge>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-2 border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50/50 to-green-50/50 dark:from-emerald-950/20 dark:to-green-950/20">
+        <CardHeader>
+          <CardTitle className="bg-gradient-to-r from-emerald-600 to-green-600 bg-clip-text text-transparent">
+            Subscription
+          </CardTitle>
+          <CardDescription>Manage your subscription and billing</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between p-4 rounded-lg bg-gradient-to-r from-emerald-100/50 to-green-100/50 dark:from-emerald-900/20 dark:to-green-900/20 border-2 border-emerald-200 dark:border-emerald-800">
+            <div className="flex items-center gap-3">
+              <CreditCard className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+              <div>
+                <p className="font-semibold">
+                  {subscription ? (subscription.status === "active" ? "Active Subscription" : "Inactive Subscription") : "No Active Subscription"}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {subscription
+                    ? `Renews on ${new Date(subscription.currentPeriodEnd * 1000).toLocaleDateString()}`
+                    : "Upgrade to unlock premium features"}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {subscription && (
+                <Badge
+                  variant="secondary"
+                  className={
+                    subscription.status === "active"
+                      ? "bg-gradient-to-r from-emerald-500 to-green-500 text-white border-0"
+                      : "bg-gradient-to-r from-yellow-500 to-amber-500 text-white border-0"
+                  }
+                >
+                  {subscription.status === "active" ? (
+                    <>
+                      <Check className="w-3 h-3 mr-1" />
+                      Active
+                    </>
+                  ) : (
+                    <>
+                      <X className="w-3 h-3 mr-1" />
+                      {subscription.status}
+                    </>
+                  )}
+                </Badge>
+              )}
+              <Button asChild variant="outline" size="sm">
+                <Link href="/dashboard/billing">
+                  <CreditCard className="w-4 h-4 mr-2" />
+                  Manage
+                </Link>
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
