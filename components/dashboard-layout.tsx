@@ -7,13 +7,14 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { Home, PenSquare, Link2, Settings, Menu, X } from "lucide-react"
+import { Home, PenSquare, Link2, Settings, Menu, X, CreditCard } from "lucide-react"
 import Image from "next/image"
 
 const navigation = [
   { name: "Home", href: "/dashboard", icon: Home },
   { name: "Create Post", href: "/dashboard/create", icon: PenSquare },
   { name: "Connected Accounts", href: "/dashboard/connect", icon: Link2 },
+  { name: "Billing", href: "/dashboard/billing", icon: CreditCard },
   { name: "Settings", href: "/dashboard/settings", icon: Settings },
 ]
 
