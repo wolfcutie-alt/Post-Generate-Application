@@ -39,6 +39,7 @@ export async function GET(request: NextRequest) {
         content,
         status,
         created_at,
+        scheduled_at,
         post_logs (
           platform,
           status,
@@ -98,12 +99,26 @@ export async function GET(request: NextRequest) {
         })
       }
 
+      // Format scheduled date if present
+      let scheduledDateString = null
+      if (post.scheduled_at) {
+        const scheduledDate = new Date(post.scheduled_at)
+        scheduledDateString = scheduledDate.toLocaleString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: scheduledDate.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,
+          hour: 'numeric',
+          minute: '2-digit',
+        })
+      }
+
       return {
         id: post.id,
         content: post.content,
         platform: platform.charAt(0).toUpperCase() + platform.slice(1),
         status: status,
         date: dateString,
+        scheduledAt: scheduledDateString,
       }
     })
 

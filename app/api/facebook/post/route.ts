@@ -38,11 +38,13 @@ export async function POST(request: NextRequest) {
     let pageId: string
     let message: string
     let imageFile: File | null = null
+    let scheduledAt: string | null = null
 
     if (contentType.includes("multipart/form-data")) {
       const formData = await request.formData()
       pageId = formData.get("pageId") as string
       message = formData.get("message") as string
+      scheduledAt = formData.get("scheduledAt") as string | null
       const image = formData.get("image") as File | null
       if (image && image.size > 0) {
         imageFile = image
@@ -51,6 +53,7 @@ export async function POST(request: NextRequest) {
       const body = await request.json()
       pageId = body.pageId
       message = body.message
+      scheduledAt = body.scheduledAt || null
     }
 
     if (!pageId || typeof pageId !== "string") {
@@ -87,14 +90,66 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Page access token not available" }, { status: 400 })
     }
 
+    // Check if this is a scheduled post
+    const isScheduled = scheduledAt && new Date(scheduledAt) > new Date()
+    const scheduledDate = isScheduled ? new Date(scheduledAt) : null
+
+    if (scheduledDate && scheduledDate <= new Date()) {
+      return NextResponse.json({ error: "Scheduled time must be in the future" }, { status: 400 })
+    }
+
+    // Prepare post data
+    const postData: any = {
+      user_id: user.id,
+      content: message.trim(),
+      status: isScheduled ? "scheduled" : "pending",
+    }
+
+    if (scheduledDate) {
+      postData.scheduled_at = scheduledDate.toISOString()
+    }
+
+    // Upload image to Supabase Storage if present (for scheduled posts)
+    if (imageFile && isScheduled) {
+      try {
+        // Upload image to Supabase Storage
+        const imageBuffer = await imageFile.arrayBuffer()
+        const fileName = `${user.id}/${Date.now()}-${imageFile.name}`
+        
+        const { data: uploadData, error: uploadError } = await supabaseDataClient.storage
+          .from("post-media")
+          .upload(fileName, imageBuffer, {
+            contentType: imageFile.type,
+            upsert: false,
+          })
+
+        if (uploadError || !uploadData) {
+          console.error("Error uploading image to storage:", uploadError)
+          return NextResponse.json(
+            { error: "Failed to upload image to storage" },
+            { status: 500 },
+          )
+        }
+
+        // Get public URL for the uploaded image
+        const { data: urlData } = supabaseDataClient.storage
+          .from("post-media")
+          .getPublicUrl(uploadData.path)
+
+        postData.media_url = urlData.publicUrl
+      } catch (error: any) {
+        console.error("Error processing image upload:", error)
+        return NextResponse.json(
+          { error: "Failed to process image upload" },
+          { status: 500 },
+        )
+      }
+    }
+
     // First, insert the post into the database
     const { data: post, error: postInsertError } = await supabaseDataClient
       .from("posts")
-      .insert({
-        user_id: user.id,
-        content: message.trim(),
-        status: "pending",
-      })
+      .insert(postData)
       .select()
       .single()
 
@@ -106,6 +161,18 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // If scheduled, return success without publishing
+    if (isScheduled) {
+      return NextResponse.json({
+        success: true,
+        scheduled: true,
+        scheduledAt: scheduledDate?.toISOString(),
+        pageName: account.page_name,
+        dbPostId: post.id,
+      })
+    }
+
+    // Otherwise, publish immediately
     // If there's an image, use the photos endpoint, otherwise use feed endpoint
     let facebookResponse: Response
     let facebookResult: any

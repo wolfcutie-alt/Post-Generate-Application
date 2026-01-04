@@ -13,6 +13,7 @@ import { supabase } from "@/lib/supabase"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
+import { DateTimePicker } from "@/components/ui/date-time-picker"
 
 const toneOptions = [
   { id: "clarity", label: "Improve clarity", prompt: "Improve clarity and flow without changing the core message." },
@@ -47,6 +48,8 @@ export function CreatePostContent() {
   const [selectedImage, setSelectedImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
+  const [scheduledDateTime, setScheduledDateTime] = useState<Date | null>(null)
+  const [isScheduling, setIsScheduling] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
 
@@ -204,7 +207,7 @@ export function CreatePostContent() {
     setImagePreview(null)
   }
 
-  const handlePublish = async () => {
+  const handlePublish = async (isScheduled: boolean = false) => {
     const message = originalText.trim()
 
     if (!message) {
@@ -217,7 +220,22 @@ export function CreatePostContent() {
       return
     }
 
-    setIsPublishing(true)
+    if (isScheduled && !scheduledDateTime) {
+      toast.error("Please select a date and time to schedule the post.")
+      return
+    }
+
+    if (isScheduled && scheduledDateTime && scheduledDateTime <= new Date()) {
+      toast.error("Scheduled time must be in the future.")
+      return
+    }
+
+    if (isScheduled) {
+      setIsScheduling(true)
+    } else {
+      setIsPublishing(true)
+    }
+
     try {
       const {
         data: { session },
@@ -235,6 +253,9 @@ export function CreatePostContent() {
       if (selectedImage) {
         formData.append("image", selectedImage)
       }
+      if (isScheduled && scheduledDateTime) {
+        formData.append("scheduledAt", scheduledDateTime.toISOString())
+      }
 
       const response = await fetch("/api/facebook/post", {
         method: "POST",
@@ -250,19 +271,25 @@ export function CreatePostContent() {
         throw new Error(data.error || "Failed to publish")
       }
 
-      toast.success(`Published to ${data.pageName || "Facebook"}`)
+      if (isScheduled) {
+        toast.success(`Post scheduled for ${scheduledDateTime?.toLocaleString()}`)
+      } else {
+        toast.success(`Published to ${data.pageName || "Facebook"}`)
+      }
       
-      // Clear the form after successful publish
+      // Clear the form after successful publish/schedule
       setOriginalText("")
       setSelectedImage(null)
       setImagePreview(null)
       setEnhancedText("")
       setSelectedTone(null)
+      setScheduledDateTime(null)
     } catch (error: any) {
       console.error("Publish error:", error)
       toast.error(error.message || "Failed to publish to Facebook.")
     } finally {
       setIsPublishing(false)
+      setIsScheduling(false)
     }
   }
 
@@ -497,18 +524,31 @@ export function CreatePostContent() {
                 )}
               </div>
 
+              <DateTimePicker
+                value={scheduledDateTime || undefined}
+                onChange={setScheduledDateTime}
+                minDate={new Date()}
+                disabled={pages.length === 0 || isLoadingPages}
+              />
+
               <Button
-                onClick={handlePublish}
+                onClick={() => handlePublish(false)}
                 className="w-full bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 shadow-md"
                 size="lg"
-                disabled={!canPublish || isPublishing || pages.length === 0 || isLoadingPages}
+                disabled={!canPublish || isPublishing || isScheduling || pages.length === 0 || isLoadingPages}
               >
                 <Send className="w-4 h-4 mr-2" />
-                {isPublishing ? "Publishing..." : "Publish to Facebook"}
+                {isPublishing ? "Publishing..." : "Publish Now"}
               </Button>
-              <Button variant="outline" className="w-full bg-transparent" size="lg" disabled>
+              <Button
+                onClick={() => handlePublish(true)}
+                variant="outline"
+                className="w-full bg-transparent border-2 border-blue-300 dark:border-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950/20"
+                size="lg"
+                disabled={!canPublish || isScheduling || isPublishing || pages.length === 0 || isLoadingPages || !scheduledDateTime}
+              >
                 <Calendar className="w-4 h-4 mr-2" />
-                Schedule for Later (coming soon)
+                {isScheduling ? "Scheduling..." : "Schedule for Later"}
               </Button>
             </CardContent>
           </Card>

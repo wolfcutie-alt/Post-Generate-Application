@@ -14,6 +14,7 @@ interface Post {
   platform: string
   status: string
   date: string
+  scheduledAt?: string | null
 }
 
 export function AllPostsContent() {
@@ -180,6 +181,14 @@ export function AllPostsContent() {
                     </span>
                     <span>•</span>
                     <span>{post.date}</span>
+                    {post.scheduledAt && post.status === "scheduled" && (
+                      <>
+                        <span>•</span>
+                        <span className="text-blue-600 dark:text-blue-400 font-medium">
+                          Scheduled: {post.scheduledAt}
+                        </span>
+                      </>
+                    )}
                   </div>
                   <div className="pt-2">
                     {post.status === "published" && (
